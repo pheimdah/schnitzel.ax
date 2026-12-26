@@ -8,6 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.stream.Stream;
 
 import org.thymeleaf.TemplateEngine;
@@ -40,6 +43,11 @@ public class Application {
 		// Fetch restaurants, store in Thymeleaf context
 		final Context context = new Context();
 		context.setVariable("restaurants", schnitzelService.getRestaurants());
+
+		// "Uppdaterad" date in the site's own time zone rather than the
+		// build server's (GitHub Actions runners run on UTC)
+		context.setVariable("updateDate", LocalDate.now(ZoneId.of("Europe/Helsinki"))
+				.format(DateTimeFormatter.ISO_LOCAL_DATE));
 
 		// Generate today's index.html from the home template
 		final Path output = Paths.get("output");
