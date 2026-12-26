@@ -22,8 +22,11 @@ jobs:
           distribution: 'corretto'
           java-version: '23'
 
+      - name: Run tests
+        run: ./gradlew test
+
       - name: Build and run app
-        run: ./gradlew bootRun
+        run: ./gradlew run
 
       - name: Deploy to GH pages
         uses: JamesIves/github-pages-deploy-action@v4

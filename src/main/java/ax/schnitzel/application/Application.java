@@ -1,58 +1,47 @@
 package ax.schnitzel.application;
 
-import java.io.FileWriter;
-import java.io.Writer;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.context.annotation.ComponentScan;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
-import org.thymeleaf.templateresolver.FileTemplateResolver;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import ax.schnitzel.domain.service.SchnitzelService;
+import ax.schnitzel.infrastructure.LunchguidenRepository;
 
 /**
- * The application's entry point.
- * 
- * @see {@link org.springframework.web.servlet.config.annotation.WebMvcConfigurerAdapter}
+ * The application's entry point. A plain batch job: no web server, no
+ * framework magic — fetch the day's restaurants and render them to HTML.
  */
-@ComponentScan(basePackages = { "ax.schnitzel" })
-@EnableAutoConfiguration
-public class Application implements CommandLineRunner {
-
-	/** Injected dependency used for all schnitzel related operations */
-	@Autowired
-	SchnitzelService schnitzelService;
+public class Application {
 
 	/**
-	 * @param args command-line arguments
+	 * @param args command-line arguments (unused)
 	 */
-	public static void main(final String[] args) {
-		SpringApplication.run(Application.class, args).close();
-	}
+	public static void main(final String[] args) throws IOException {
 
-	public void run(String... arg0) throws Exception {
+		// Manual wiring of the small dependency graph
+		final SchnitzelService schnitzelService = new SchnitzelService(new LunchguidenRepository());
 
-		// Set up Thymeleaf
-		FileTemplateResolver templateResolver = new FileTemplateResolver();
-		templateResolver.setTemplateMode("HTML");
-		TemplateEngine templateEngine = new TemplateEngine();
+		final TemplateEngine templateEngine = new TemplateEngine();
+		final ClassLoaderTemplateResolver templateResolver = new ClassLoaderTemplateResolver();
+		templateResolver.setPrefix("templates/");
+		templateResolver.setSuffix(".html");
 		templateEngine.setTemplateResolver(templateResolver);
 
 		// Fetch restaurants, store in Thymeleaf context
-		Context context = new Context();
+		final Context context = new Context();
 		context.setVariable("restaurants", schnitzelService.getRestaurants());
 
-		// Generate today's index.html from the home.html template
-		Files.createDirectories(Paths.get("output"));
-		Writer writer = new FileWriter("output/index.html");
-		writer.write(templateEngine.process("src/main/resources/templates/home.html", context));
-		writer.close();
-
+		// Generate today's index.html from the home template
+		final Path output = Paths.get("output");
+		Files.createDirectories(output);
+		Files.writeString(output.resolve("index.html"),
+				templateEngine.process("home", context),
+				StandardCharsets.UTF_8);
 	}
 }

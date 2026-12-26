@@ -17,5 +17,8 @@ gradle-app.setting
 # Cache of project
 .gradletasknamecache
 
+# Locally downloaded JDK used for running the build (not needed by CI)
+/tools/
+
 # # Work around https://youtrack.jetbrains.com/issue/IDEA-116898
 # gradle/wrapper/gradle-wrapper.properties

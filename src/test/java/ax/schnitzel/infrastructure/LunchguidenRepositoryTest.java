@@ -1,5 +1,6 @@
 package ax.schnitzel.infrastructure;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -12,53 +13,39 @@ import org.junit.jupiter.api.Test;
 
 import ax.schnitzel.domain.model.Restaurant;
 
-public class LunchguidenRepositoryTest extends LunchguidenRepository {
+public class LunchguidenRepositoryTest {
 
-	LunchguidenRepository lunchguidenRepository = new LunchguidenRepository();
+	private final LunchguidenRepository lunchguidenRepository = new LunchguidenRepository();
 
-	private String url = "http://www.aland.com/se/mat_och_nojen/lunchguiden";
+	private static final String URL = "http://www.aland.com/se/mat_och_nojen/lunchguiden";
 
-	@Deprecated
-	public void test_20171019() throws IOException {
-
-		Document doc = Jsoup.parse(this.getClass().getClassLoader().getResourceAsStream("ax/schnitzel/lunchguiden_2017-10-19.html"), "UTF-8", url);
-		List<Restaurant> restaurants = lunchguidenRepository.parse(doc);
-		assertTrue(restaurants.size() == 2);
-
-		// Validate Bistro Savoy
-		assertTrue(StringUtils.equals(restaurants.get(0).getId(), "restaurant_7"));
-		assertTrue(StringUtils.equals(restaurants.get(0).getName(), "Bistro Savoy"));
-		assertTrue(restaurants.get(0).getDishes().size() == 1);
-		assertTrue(StringUtils.equals(restaurants.get(0).getDishes().get(0), "Fläskschnitzel med champinjonsås och pommes frites"));
-
-		// Validate Sittkoffska
-		assertTrue(StringUtils.equals(restaurants.get(1).getId(), "restaurant_53"));
-		assertTrue(StringUtils.equals(restaurants.get(1).getName(), "Restaurang Sittkoffska Gården"));
-		assertTrue(restaurants.get(1).getDishes().size() == 1);
-		assertTrue(StringUtils.equals(restaurants.get(1).getDishes().get(0), "Schnitzel med vitlökssmör, citron och röstipotatis (H)"));
-	}
-	
-	@Deprecated
-	public void test_20171023() throws IOException {
-
-		Document doc = Jsoup.parse(this.getClass().getClassLoader().getResourceAsStream("ax/schnitzel/lunchguiden_2017-10-23.html"), "UTF-8", url);
-		List<Restaurant> restaurants = lunchguidenRepository.parse(doc);
-		assertTrue(restaurants.isEmpty());
-	}
-	
 	@Test
-	public void test_20200609() throws IOException {
-
-		Document doc = Jsoup.parse(this.getClass().getClassLoader().getResourceAsStream("ax/schnitzel/lunchguiden_2020-06-09.html"), "UTF-8", url);
+	public void parsesLunchMenu20200609() throws IOException {
+		Document doc = Jsoup.parse(
+				getClass().getClassLoader().getResourceAsStream("ax/schnitzel/lunchguiden_2020-06-09.html"),
+				"UTF-8", URL);
 		List<Restaurant> restaurants = lunchguidenRepository.parse(doc);
-		assertTrue(restaurants.size() == 4);
 
-		// Validate Nautical
-		assertTrue(StringUtils.equals(restaurants.get(2).getId(), "restaurant-6"));
-		assertTrue(StringUtils.equals(restaurants.get(2).getName(), "Restaurang Nautical"));
-		assertTrue(restaurants.get(2).getDishes().size() == 1);
-		assertTrue(StringUtils.equals(restaurants.get(2).getDishes().get(0), "Fläskschnitzel med kryddsmör och stekt potatis Varmrätt /Laktosfri /Finländska huvudråvaror"));
+		assertEquals(4, restaurants.size());
 
+		// Validate Nautical (looked up by id so the test doesn't depend on list order)
+		Restaurant nautical = restaurants.stream()
+				.filter(restaurant -> StringUtils.equals(restaurant.getId(), "restaurant-6"))
+				.findFirst()
+				.orElseThrow(() -> new AssertionError("Restaurant with id restaurant-6 not found"));
 
+		assertEquals("Restaurang Nautical", nautical.getName());
+		assertEquals(1, nautical.getDishes().size());
+		assertEquals("Fläskschnitzel med kryddsmör och stekt potatis Varmrätt /Laktosfri /Finländska huvudråvaror",
+				nautical.getDishes().get(0));
+	}
+
+	@Test
+	public void returnsEmptyListWhenNoSchnitzelFound() throws IOException {
+		Document doc = Jsoup.parse(
+				getClass().getClassLoader().getResourceAsStream("ax/schnitzel/lunchguiden_2017-10-23.html"),
+				"UTF-8", URL);
+
+		assertTrue(lunchguidenRepository.parse(doc).isEmpty());
 	}
 }

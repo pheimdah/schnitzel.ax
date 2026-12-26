@@ -1,11 +1,10 @@
 package ax.schnitzel.infrastructure;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
@@ -13,34 +12,35 @@ import org.jsoup.nodes.Document;
 import org.jsoup.select.Elements;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Repository;
 
 import ax.schnitzel.domain.model.Restaurant;
 
-@Repository
 public class LunchguidenRepository {
 
 	/** Logging utility */
 	private final static Logger LOG = LoggerFactory.getLogger(LunchguidenRepository.class);
 
 	/** Lunchguiden URI */
-	private String url = "https://www.aland.com/lunch/";
+	private static final String URL = "https://www.aland.com/lunch/";
 
 	/** Jsoup user-agent header */
-	private String userAgent = "schnitzel.ax";
+	private static final String USER_AGENT = "schnitzel.ax";
 
 	/** 60 second HTTP request and read timeout */
-	private int timeout = 60000;
+	private static final int TIMEOUT = 60000;
+
+	/** Date format used in the Lunchguiden URL (e.g. 20261226/6 for a Saturday) */
+	private static final DateTimeFormatter URL_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd/w");
 
 	/**
 	 * @return list of restaurants and their schnitzel dishes of the day
 	 * @throws IOException
 	 */
 	public List<Restaurant> getRestaurants() throws IOException {
-		final String today = new SimpleDateFormat("yyyyMMdd/w").format(new Date());
-		final String urlToday = url + today;
-		Document lunchguiden = Jsoup.connect(urlToday).timeout(timeout).userAgent(userAgent).get();
-		LOG.info("Requesting today's lunch menu from " + urlToday);
+		final String today = LocalDate.now().format(URL_DATE_FORMAT);
+		final String urlToday = URL + today;
+		LOG.info("Requesting today's lunch menu from {}", urlToday);
+		Document lunchguiden = Jsoup.connect(urlToday).timeout(TIMEOUT).userAgent(USER_AGENT).get();
 		return parse(lunchguiden);
 	}
 
@@ -60,18 +60,19 @@ public class LunchguidenRepository {
 
 					LOG.info("Setting up {}", restaurant.getName());
 
-					List<String> dishes = new ArrayList<>(0);
+					List<String> dishes = new ArrayList<>();
 
 					restaurantElement.getElementsByClass("dish-title").forEach(dish -> {
 						String title = dish.getElementsByClass("title").get(0).text();
 
+						// Jsoup Elements are never null; only append when non-empty
 						Elements text = dish.getElementsByClass("text");
-						if (text != null) {
+						if (!text.isEmpty()) {
 							title += " " + text.text();
 						}
 
 						Elements attributes = dish.getElementsByClass("attributes");
-						if (attributes != null) {
+						if (!attributes.isEmpty()) {
 							title += " " + attributes.text();
 						}
 
@@ -84,7 +85,7 @@ public class LunchguidenRepository {
 					restaurant.setDishes(dishes);
 					return restaurant;
 				})
-				.collect(Collectors.toList());
+				.toList();
 	}
 
 }
