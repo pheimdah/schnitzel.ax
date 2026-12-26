@@ -1,10 +1,14 @@
 package ax.schnitzel.application;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.stream.Stream;
 
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -43,5 +47,38 @@ public class Application {
 		Files.writeString(output.resolve("index.html"),
 				templateEngine.process("home", context),
 				StandardCharsets.UTF_8);
+
+		// Copy the static assets (logos, manifest.json) next to index.html so
+		// the GitHub Pages deploy serves them instead of returning 404s
+		copyStaticResources(output);
+	}
+
+	/**
+	 * Copies the "static" resources from the classpath into the given output
+	 * directory, preserving the directory structure.
+	 *
+	 * @param output the directory to copy the resources into
+	 * @throws IOException if reading or writing files fails
+	 */
+	private static void copyStaticResources(final Path output) throws IOException {
+		final URL staticRoot = Application.class.getClassLoader().getResource("static");
+		if (staticRoot == null) {
+			throw new IllegalStateException("Static resources are missing from the classpath");
+		}
+		final Path source = Paths.get(staticRoot.getPath());
+		if (!Files.isDirectory(source)) {
+			throw new IllegalStateException("Static resources are not readable as a directory: " + staticRoot);
+		}
+		try (final Stream<Path> paths = Files.walk(source)) {
+			paths.filter(Files::isRegularFile).forEach(from -> {
+				final Path to = output.resolve(source.relativize(from).toString());
+				try {
+					Files.createDirectories(to.getParent());
+					Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING);
+				} catch (final IOException e) {
+					throw new UncheckedIOException(e);
+				}
+			});
+		}
 	}
 }
