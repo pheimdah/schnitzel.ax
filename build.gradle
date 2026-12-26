@@ -37,8 +37,10 @@ dependencies {
 	implementation("org.thymeleaf:thymeleaf:3.1.8.RELEASE")
 	implementation("org.slf4j:slf4j-simple:2.0.20")
 
-	// Match the JUnit Platform version bundled with Gradle 8.14 to avoid version conflicts
-	testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
+	// Latest stable; works with the JUnit Platform bundled with Gradle 9
+	testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+	// Gradle 9 no longer injects this automatically; it must be on the test runtime classpath
+	testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 
 	implementation("org.apache.commons:commons-lang3:3.20.0")
 	implementation("org.jsoup:jsoup:1.21.1")
